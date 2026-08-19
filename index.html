@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador JFLAP - Autómatas Finitos</title>
+    <style>
+        /* Modo Oscuro (Por Defecto) - Ultra-Ligero */
+        :root {
+            --bg-main: #0f172a;
+            --card-bg: #1e293b;
+            --card-header: #334155;
+            --border-color: #475569;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --accent: #7c3aed;
+            --accent-hover: #6d28d9;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: #0b1329;
+            --input-focus: #0f1c3f;
+            --btn-sym-bg: #334155;
+            --btn-sym-hover: #475569;
+            --btn-sym-special-bg: #4c1d95;
+            --btn-sym-special-border: #6d28d9;
+            --btn-sym-special-text: #e9d5ff;
+            --btn-sym-special-hover: #5b21b6;
+            --header-title: #60a5fa;
+            --card-shadow: rgba(0, 0, 0, 0.4);
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        /* Modo Claro - Alto Contraste y Eficiente */
+        body.light-theme {
+            --bg-main: #f1f5f9;
+            --card-bg: #ffffff;
+            --card-header: #e2e8f0;
+            --border-color: #cbd5e1;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --accent: #7c3aed;
+            --accent-hover: #6d28d9;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --input-bg: #f8fafc;
+            --input-focus: #ffffff;
+            --btn-sym-bg: #e2e8f0;
+            --btn-sym-hover: #cbd5e1;
+            --btn-sym-special-bg: #ede9fe;
+            --btn-sym-special-border: #c4b5fd;
+            --btn-sym-special-text: #6b21a8;
+            --btn-sym-special-hover: #ddd6fe;
+            --header-title: #1d4ed8;
+            --card-shadow: rgba(0, 0, 0, 0.08);
+            --success: #059669;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 4px 12px var(--card-shadow);
+            position: relative;
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Botón de Cambio de Tema en la Esquina */
+        .theme-toggle-btn {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            background-color: var(--btn-sym-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .theme-toggle-btn:hover {
+            background-color: var(--btn-sym-hover);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            padding-top: 10px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--header-title);
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 18px;
+            background-color: var(--input-bg);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            user-select: none;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .tab.active {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .tab:hover:not(.active) {
+            background-color: var(--btn-sym-bg);
+            color: var(--text-main);
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: Consolas, "Courier New", Courier, monospace;
+            font-size: 0.95rem;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: var(--input-focus);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 130px;
+            line-height: 1.4;
+        }
+
+        /* Toolbar de Símbolos Rápida y Ligera */
+        .symbol-toolbar {
+            margin: 10px 0 14px 0;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        .symbol-toolbar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .symbol-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .sym-btn {
+            background-color: var(--btn-sym-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-family: Consolas, monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.1s;
+        }
+
+        .sym-btn:hover {
+            background-color: var(--btn-sym-hover);
+        }
+
+        .sym-btn:active {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .sym-btn.special {
+            background-color: var(--btn-sym-special-bg);
+            border-color: var(--btn-sym-special-border);
+            color: var(--btn-sym-special-text);
+        }
+
+        .sym-btn.special:hover {
+            background-color: var(--btn-sym-special-hover);
+        }
+
+        .sym-btn.tag-btn {
+            font-family: inherit;
+            font-size: 0.8rem;
+        }
+
+        .hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        .actions {
+            margin-top: 20px;
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            background-color: var(--primary);
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.15s;
+        }
+
+        button.btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.btn-primary:active {
+            background-color: #1e40af;
+        }
+
+        .log-area {
+            margin-top: 18px;
+            background-color: var(--input-bg);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: Consolas, monospace;
+            font-size: 0.85rem;
+            color: var(--success);
+            min-height: 60px;
+            max-height: 140px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            line-height: 1.4;
+        }
+
+        .log-error {
+            color: var(--danger) !important;
+        }
+
+        /* Responsividad Rápida */
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+
+            .container {
+                padding: 16px 12px;
+                border-radius: 8px;
+            }
+
+            .theme-toggle-btn {
+                position: static;
+                margin: 0 auto 12px auto;
+                width: fit-content;
+            }
+
+            .header {
+                padding-top: 0;
+            }
+
+            .header h1 {
+                font-size: 1.35rem;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                padding: 8px;
+            }
+
+            .symbol-buttons {
+                gap: 4px;
+            }
+
+            .sym-btn {
+                padding: 5px 8px;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Botón Toggle de Tema en la esquina -->
+        <button id="theme-toggle" class="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar Tema (Claro / Oscuro)">
+            <span id="theme-text">Modo Claro</span>
+        </button>
+
+        <div class="header">
+            <h1>Generador JFLAP</h1>
+            <p>Conversor de ejercicios de Autómatas Finitos a formato .jff</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('regex-panel', this)">Expresión Regular (NFA)</div>
+            <div class="tab" onclick="switchTab('text-panel', this)">Transiciones Rápidas</div>
+        </div>
+
+        <!-- Panel 1: Expresión Regular -->
+        <div id="regex-panel" class="panel active">
+            <div class="input-group">
+                <label for="regex-input">Expresión Regular:</label>
+                <input type="text" id="regex-input" placeholder="Ejemplo: (a|b)*abb" autocomplete="off"
+                    spellcheck="false">
+
+                <!-- Barra de Símbolos para Regex -->
+                <div class="symbol-toolbar">
+                    <div class="symbol-toolbar-title">Símbolos de Nomenclatura</div>
+                    <div class="symbol-buttons">
+                        <button type="button" class="sym-btn special" onclick="insertSymbol('regex-input', 'λ')"
+                            title="Lambda (Cadena vacía)">λ</button>
+                        <button type="button" class="sym-btn special" onclick="insertSymbol('regex-input', 'ε')"
+                            title="Épsilon (Cadena vacía)">ε</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', '*')"
+                            title="Cerradura de Kleene (*)">*</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', '|')"
+                            title="Unión / Alternancia (|)">|</button>
+                        <button type="button" class="sym-btn special" onclick="insertSymbol('regex-input', '∪')"
+                            title="Unión Formal (∪)">∪</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', '(')">(</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', ')')">)</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', 'a')">a</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', 'b')">b</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', '0')">0</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('regex-input', '1')">1</button>
+                        <button type="button" class="sym-btn special tag-btn" onclick="setRegexExample('(a|b)*abb')">Ej:
+                            (a|b)*abb</button>
+                        <button type="button" class="sym-btn special tag-btn" onclick="setRegexExample('(0|1)*00')">Ej:
+                            (0|1)*00</button>
+                    </div>
+                </div>
+
+                <span class="hint">Operadores soportados: * (Kleene), | o ∪ (Unión), concatenación automática. Usa λ o ε
+                    para transiciones vacías.</span>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn-primary" onclick="generateFromRegex()">
+                    Generar y Descargar archivo .jff
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel 2: Transiciones Rápidas -->
+        <div id="text-panel" class="panel">
+            <div class="input-group">
+                <label for="text-input">Estados y Transiciones:</label>
+
+                <!-- Barra de Símbolos para Transiciones -->
+                <div class="symbol-toolbar">
+                    <div class="symbol-toolbar-title">Inserción Rápida</div>
+                    <div class="symbol-buttons">
+                        <button type="button" class="sym-btn special" onclick="insertSymbol('text-input', ' -> ')"
+                            title="Flecha de transición">→</button>
+                        <button type="button" class="sym-btn special" onclick="insertSymbol('text-input', 'λ')"
+                            title="Transición Lambda">λ</button>
+                        <button type="button" class="sym-btn special" onclick="insertSymbol('text-input', 'ε')"
+                            title="Transición Épsilon">ε</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('text-input', ', ')">,</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('text-input', 'q')">q</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('text-input', 'q0')">q0</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('text-input', 'q1')">q1</button>
+                        <button type="button" class="sym-btn" onclick="insertSymbol('text-input', 'q2')">q2</button>
+                        <button type="button" class="sym-btn special tag-btn"
+                            onclick="insertSymbol('text-input', 'initial q0\n')">+ Inicial</button>
+                        <button type="button" class="sym-btn special tag-btn"
+                            onclick="insertSymbol('text-input', 'final q1\n')">+ Final</button>
+                        <button type="button" class="sym-btn tag-btn" onclick="setTextExample()">Cargar Ejemplo</button>
+                    </div>
+                </div>
+
+                <textarea id="text-input" placeholder="initial q0
+final q2
+
+q0, a -> q1
+q1, b -> q2
+q2, a -> q0" spellcheck="false"></textarea>
+                <span class="hint">Formato: <code>qOrigen, simbolo -> qDestino</code>. Declara <code>initial qX</code> y
+                    <code>final qY</code>.</span>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn-primary" onclick="generateFromText()">
+                    Generar y Descargar archivo .jff
+                </button>
+            </div>
+        </div>
+
+        <div id="log" class="log-area">
+            Listo. Ingresa tu ejercicio y presiona el botón para descargar.
+        </div>
+    </div>
+
+    <script>
+        // --- Control de Tema (Claro / Oscuro) ---
+        function toggleTheme() {
+            var body = document.body;
+            var themeText = document.getElementById('theme-text');
+
+            if (body.classList.contains('light-theme')) {
+                body.classList.remove('light-theme');
+                themeText.textContent = 'Modo Claro';
+                localStorage.setItem('jflap_theme', 'dark');
+            } else {
+                body.classList.add('light-theme');
+                themeText.textContent = 'Modo Oscuro';
+                localStorage.setItem('jflap_theme', 'light');
+            }
+        }
+
+        // Cargar preferencia de tema guardada
+        (function() {
+            var savedTheme = localStorage.getItem('jflap_theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+                document.getElementById('theme-text').textContent = 'Modo Oscuro';
+            }
+        })();
+
+        // --- UI Logic Ligera y Rápida ---
+        function switchTab(panelId, tabElement) {
+            var panels = document.getElementsByClassName('panel');
+            for (var i = 0; i < panels.length; i++) {
+                panels[i].classList.remove('active');
+            }
+            var tabs = document.getElementsByClassName('tab');
+            for (var j = 0; j < tabs.length; j++) {
+                tabs[j].classList.remove('active');
+            }
+            document.getElementById(panelId).classList.add('active');
+            tabElement.classList.add('active');
+            logMsg("Listo. Ingresa tu ejercicio y presiona el botón para descargar.", false);
+        }
+
+        function logMsg(msg, isError) {
+            var log = document.getElementById('log');
+            log.innerHTML = msg;
+            if (isError) {
+                log.classList.add('log-error');
+            } else {
+                log.classList.remove('log-error');
+            }
+        }
+
+        function insertSymbol(elementId, text) {
+            var input = document.getElementById(elementId);
+            if (!input) return;
+            input.focus();
+
+            if (typeof input.selectionStart === "number" && typeof input.selectionEnd === "number") {
+                var start = input.selectionStart;
+                var end = input.selectionEnd;
+                var value = input.value;
+                input.value = value.substring(0, start) + text + value.substring(end);
+                input.selectionStart = input.selectionEnd = start + text.length;
+            } else {
+                input.value += text;
+            }
+        }
+
+        function setRegexExample(ex) {
+            var input = document.getElementById('regex-input');
+            input.value = ex;
+            input.focus();
+        }
+
+        function setTextExample() {
+            var input = document.getElementById('text-input');
+            input.value = "initial q0\nfinal q2\n\nq0, a -> q1\nq0, b -> q0\nq1, a -> q1\nq1, b -> q2\nq2, a -> q1\nq2, b -> q0";
+            input.focus();
+        }
+
+        // --- Estructuras del Autómata ---
+        function FA() {
+            this.states = [];
+            this.transitions = [];
+            this.stateCounter = 0;
+        }
+
+        FA.prototype.addState = function (name, isInitial, isFinal) {
+            var id = this.stateCounter++;
+            var st = {
+                id: id,
+                name: name || ("q" + id),
+                initial: !!isInitial,
+                final: !!isFinal,
+                x: 0,
+                y: 0
+            };
+            this.states.push(st);
+            return id;
+        };
+
+        FA.prototype.addTransition = function (fromId, toId, read) {
+            this.transitions.push({ from: fromId, to: toId, read: read });
+        };
+
+        // Algoritmo simple de layout para JFLAP
+        FA.prototype.applyLayout = function () {
+            var total = this.states.length;
+            var radius = Math.max(120, total * 25);
+            var centerX = radius + 60;
+            var centerY = radius + 60;
+
+            for (var i = 0; i < total; i++) {
+                var angle = (i / total) * 2 * Math.PI;
+                this.states[i].x = Math.round(centerX + radius * Math.cos(angle));
+                this.states[i].y = Math.round(centerY + radius * Math.sin(angle));
+            }
+        };
+
+        FA.prototype.toJFF = function () {
+            var xml = '<?xml version="1.0" encoding="UTF-8" standalone="no"?><!--Created with JFLAP Generator Lite.-->\n';
+            xml += '<structure>\n\t<type>fa</type>\n\t<automaton>\n';
+
+            for (var i = 0; i < this.states.length; i++) {
+                var s = this.states[i];
+                xml += '\t\t<state id="' + s.id + '" name="' + s.name + '">\n';
+                xml += '\t\t\t<x>' + s.x + '.0</x>\n';
+                xml += '\t\t\t<y>' + s.y + '.0</y>\n';
+                if (s.initial) xml += '\t\t\t<initial/>\n';
+                if (s.final) xml += '\t\t\t<final/>\n';
+                xml += '\t\t</state>\n';
+            }
+
+            for (var j = 0; j < this.transitions.length; j++) {
+                var t = this.transitions[j];
+                xml += '\t\t<transition>\n';
+                xml += '\t\t\t<from>' + t.from + '</from>\n';
+                xml += '\t\t\t<to>' + t.to + '</to>\n';
+                if (t.read === "" || t.read === "λ" || t.read === "ε" || t.read === "lambda" || t.read === "epsilon") {
+                    xml += '\t\t\t<read/>\n';
+                } else {
+                    xml += '\t\t\t<read>' + t.read + '</read>\n';
+                }
+                xml += '\t\t</transition>\n';
+            }
+
+            xml += '\t</automaton>\n</structure>';
+            return xml;
+        };
+
+        // --- Descarga de Archivos Compatible ---
+        function downloadFile(filename, text) {
+            var element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+            element.setAttribute('download', filename);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+
+        // --- Transiciones Rápidas ---
+        function generateFromText() {
+            try {
+                var text = document.getElementById('text-input').value;
+                if (!text.trim()) throw new Error("El texto de transiciones está vacío.");
+
+                var lines = text.split('\n');
+                var fa = new FA();
+                var stateMap = {};
+
+                var getStateId = function (name) {
+                    name = name.trim();
+                    if (stateMap[name] === undefined) {
+                        stateMap[name] = fa.addState(name);
+                    }
+                    return stateMap[name];
+                };
+
+                var initials = [];
+                var finals = [];
+
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].trim();
+                    if (!line) continue;
+
+                    line = line.replace(/→/g, '->');
+
+                    if (line.toLowerCase().indexOf('initial ') === 0) {
+                        initials.push(line.substring(8).trim());
+                        continue;
+                    }
+                    if (line.toLowerCase().indexOf('final ') === 0) {
+                        var fStates = line.substring(6).split(',');
+                        for (var f = 0; f < fStates.length; f++) {
+                            finals.push(fStates[f].trim());
+                        }
+                        continue;
+                    }
+
+                    var parts = line.split('->');
+                    if (parts.length === 2) {
+                        var left = parts[0].split(',');
+                        if (left.length === 2) {
+                            var from = left[0].trim();
+                            var read = left[1].trim();
+                            var to = parts[1].trim();
+
+                            if (read === "λ" || read === "ε" || read.toLowerCase() === "lambda" || read.toLowerCase() === "epsilon") {
+                                read = "";
+                            }
+
+                            fa.addTransition(getStateId(from), getStateId(to), read);
+                        } else {
+                            throw new Error("Formato inválido en la línea: " + line);
+                        }
+                    } else {
+                        throw new Error("Formato inválido (falta '->'): " + line);
+                    }
+                }
+
+                for (var s = 0; s < fa.states.length; s++) {
+                    var st = fa.states[s];
+                    if (initials.indexOf(st.name) !== -1) st.initial = true;
+                    if (finals.indexOf(st.name) !== -1) st.final = true;
+                }
+
+                fa.applyLayout();
+                var xml = fa.toJFF();
+                downloadFile("transitions_automaton.jff", xml);
+                logMsg("✔ ¡Autómata generado con éxito!<br>• Estados: " + fa.states.length + "<br>• Transiciones: " + fa.transitions.length, false);
+
+            } catch (e) {
+                logMsg("✖ Error: " + e.message, true);
+            }
+        }
+
+        // --- Regex a NFA (Algoritmo de Thompson) ---
+        function generateFromRegex() {
+            try {
+                var regex = document.getElementById('regex-input').value.trim();
+                if (!regex) throw new Error("La expresión regular está vacía.");
+
+                regex = regex.replace(/∪/g, '|');
+
+                var nfa = regexToNFA(regex);
+                nfa.applyLayout();
+                var xml = nfa.toJFF();
+                downloadFile("regex_nfa.jff", xml);
+                logMsg("✔ ¡NFA generado con éxito!<br>• Regex: <code>" + regex + "</code><br>• Estados: " + nfa.states.length + "<br>• Transiciones: " + nfa.transitions.length, false);
+            } catch (e) {
+                logMsg("✖ Error al procesar Regex: " + e.message, true);
+            }
+        }
+
+        function insertConcat(regex) {
+            var res = "";
+            for (var i = 0; i < regex.length; i++) {
+                var c1 = regex[i];
+                res += c1;
+                if (i + 1 < regex.length) {
+                    var c2 = regex[i + 1];
+                    var isC1Alpha = c1 !== '(' && c1 !== '|';
+                    var isC2Alpha = c2 !== ')' && c2 !== '|' && c2 !== '*';
+                    if (isC1Alpha && isC2Alpha) {
+                        res += '.';
+                    }
+                }
+            }
+            return res;
+        }
+
+        function infixToPostfix(regex) {
+            var out = [];
+            var stack = [];
+            var precedence = { '|': 1, '.': 2, '*': 3 };
+
+            for (var i = 0; i < regex.length; i++) {
+                var c = regex[i];
+                if (c === '(') {
+                    stack.push(c);
+                } else if (c === ')') {
+                    while (stack.length > 0 && stack[stack.length - 1] !== '(') {
+                        out.push(stack.pop());
+                    }
+                    stack.pop();
+                } else if (precedence[c]) {
+                    while (stack.length > 0 && stack[stack.length - 1] !== '(' && precedence[stack[stack.length - 1]] >= precedence[c]) {
+                        out.push(stack.pop());
+                    }
+                    stack.push(c);
+                } else {
+                    out.push(c);
+                }
+            }
+            while (stack.length > 0) out.push(stack.pop());
+            return out.join('');
+        }
+
+        function regexToNFA(regex) {
+            var regexConcat = insertConcat(regex);
+            var postfix = infixToPostfix(regexConcat);
+            var stack = [];
+            var fa = new FA();
+
+            var createFrag = function (char) {
+                var start = fa.addState();
+                var end = fa.addState();
+                var readChar = (char === 'λ' || char === 'ε' || char === 'Λ') ? "" : char;
+                fa.addTransition(start, end, readChar);
+                return { start: start, end: end };
+            };
+
+            for (var i = 0; i < postfix.length; i++) {
+                var c = postfix[i];
+                if (c === '.') {
+                    if (stack.length < 2) throw new Error("Regex malformada (error en concatenación)");
+                    var frag2 = stack.pop();
+                    var frag1 = stack.pop();
+                    fa.addTransition(frag1.end, frag2.start, "");
+                    stack.push({ start: frag1.start, end: frag2.end });
+                } else if (c === '|') {
+                    if (stack.length < 2) throw new Error("Regex malformada (error en unión)");
+                    var f2 = stack.pop();
+                    var f1 = stack.pop();
+                    var s = fa.addState();
+                    var e = fa.addState();
+                    fa.addTransition(s, f1.start, "");
+                    fa.addTransition(s, f2.start, "");
+                    fa.addTransition(f1.end, e, "");
+                    fa.addTransition(f2.end, e, "");
+                    stack.push({ start: s, end: e });
+                } else if (c === '*') {
+                    if (stack.length < 1) throw new Error("Regex malformada (error en cerradura de Kleene)");
+                    var frag = stack.pop();
+                    var st = fa.addState();
+                    var ed = fa.addState();
+                    fa.addTransition(st, frag.start, "");
+                    fa.addTransition(st, ed, "");
+                    fa.addTransition(frag.end, frag.start, "");
+                    fa.addTransition(frag.end, ed, "");
+                    stack.push({ start: st, end: ed });
+                } else {
+                    stack.push(createFrag(c));
+                }
+            }
+
+            if (stack.length !== 1) throw new Error("Regex malformada o incompleta");
+            var finalFrag = stack.pop();
+
+            for (var k = 0; k < fa.states.length; k++) {
+                if (fa.states[k].id === finalFrag.start) fa.states[k].initial = true;
+                if (fa.states[k].id === finalFrag.end) fa.states[k].final = true;
+            }
+
+            return fa;
+        }
+    </script>
+</body>
+
+</html>
